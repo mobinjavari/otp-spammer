@@ -1,8 +1,20 @@
 # Spammer
 
-Spammer is a console tool for stress-testing the OTP delivery of SMS and call verification endpoints exposed by third-party services. It repeatedly triggers a phone number's verification flow across configured providers to help evaluate their request-rate limiting and abuse protections.
+Spammer is a console tool for authorized testing of SMS and call OTP delivery
+workflows. Use only endpoints and test numbers for which you have explicit
+authorization, in a controlled environment.
 
-This project is intended strictly for authorized security testing in a safe, controlled environment. Any misuse is the sole responsibility of the person running it.
+<details>
+<summary>Preview</summary>
+
+![Console preview](preview.png)
+
+</details>
+
+## Requirements
+
+- Python 3.12 or newer (including Python 3.14).
+- Dependencies listed in `requirements.txt`.
 
 - [x] SMS
 - [x] Call
