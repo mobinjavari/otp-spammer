@@ -1,9 +1,11 @@
+"""Application core."""
+
 import itertools
 import json
 import re
 import time
 from pathlib import Path
-from typing import Any, ClassVar, Dict, Optional
+from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 import requests
@@ -14,35 +16,37 @@ from .messages import Message
 
 
 class Spammer:
-    """A class for handling spam operations"""
+    """A class for handling spam operations."""
 
-    _option: ClassVar[Optional[str]] = None
-    _phone_number: ClassVar[Optional[str]] = None
-    _repetition: ClassVar[Optional[int]] = None
+    _option: ClassVar[str | None] = None
+    _phone_number: ClassVar[str | None] = None
+    _repetition: ClassVar[int | None] = None
 
-    VALID_OPTIONS: ClassVar[Dict[str, str]] = {"1": "handle_sms", "2": "handle_call"}
-    PHONE_PATTERN: ClassVar[re.Pattern] = re.compile(r'^9\d{9}$')  # Iranian mobile numbers, no leading 0
+    VALID_OPTIONS: ClassVar[dict[str, str]] = {"1": "handle_sms", "2": "handle_call"}
+    PHONE_PATTERN: ClassVar[re.Pattern] = re.compile(
+        r"^9\d{9}$"
+    )  # Iranian mobile numbers, no leading 0
     MAX_MESSAGE_REPETITION: ClassVar[int] = 1000
     REQUEST_TIMEOUT_SECONDS: ClassVar[int] = 5
     REQUEST_DELAY_SECONDS: ClassVar[float] = 0.1
 
     # Static browser-like headers merged into every outgoing request
-    DEFAULT_HEADERS: ClassVar[Dict[str, str]] = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36',
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'en-US,en;q=0.9,fa;q=0.8',
-        'Content-Type': 'application/json',
-        'sec-ch-ua': '"Not_A Brand";v="24", "Chromium";v="96"',
-        'sec-ch-ua-mobile': '?0',
-        'sec-ch-ua-platform': '"Windows"',
-        'sec-fetch-dest': 'empty',
-        'sec-fetch-mode': 'cors',
-        'sec-fetch-site': 'same-origin'
+    DEFAULT_HEADERS: ClassVar[dict[str, str]] = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9,fa;q=0.8",
+        "Content-Type": "application/json",
+        "sec-ch-ua": '"Not_A Brand";v="24", "Chromium";v="96"',
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": '"Windows"',
+        "sec-fetch-dest": "empty",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-site": "same-origin",
     }
 
     @classmethod
     def clear(cls) -> None:
-        """Clear the screen and reset all class variables"""
+        """Clear the screen and reset all class variables."""
         ConsoleUI.clear_screen()
         cls._option = None
         cls._phone_number = None
@@ -50,7 +54,7 @@ class Spammer:
 
     @classmethod
     def run(cls) -> None:
-        """Main program loop"""
+        """Run the main program loop."""
         try:
             while True:
                 cls.clear()
@@ -64,10 +68,12 @@ class Spammer:
 
     @classmethod
     def get_option(cls) -> None:
-        """Get and validate user option"""
-        cls._option = input(ConsoleUI.format_styled("info", "Enter the option (1/2 or q to quit): "))
+        """Get and validate user option."""
+        cls._option = input(
+            ConsoleUI.format_styled("info", "Enter the option (1/2 or q to quit): ")
+        )
 
-        if cls._option.lower() == 'q':
+        if cls._option.lower() == "q":
             raise KeyboardInterrupt
 
         if cls._option not in cls.VALID_OPTIONS:
@@ -82,7 +88,7 @@ class Spammer:
     @classmethod
     def validate_phone_number(cls, phone: str) -> bool:
         """
-        Validate phone number format
+        Validate phone number format.
 
         Args:
             phone: Phone number to validate
@@ -94,7 +100,7 @@ class Spammer:
 
     @classmethod
     def get_phone_number(cls) -> None:
-        """Get and validate phone number from user"""
+        """Get and validate phone number from user."""
         while True:
             phone = input(ConsoleUI.format_styled("info", "Enter the phone number (9XXXXXXXXX): "))
 
@@ -108,15 +114,23 @@ class Spammer:
 
     @classmethod
     def get_repetition(cls) -> None:
-        """Get and validate repetition count from user"""
+        """Get and validate repetition count from user."""
         while True:
             try:
-                rep = input(ConsoleUI.format_styled("info", f"Enter number of messages (max {cls.MAX_MESSAGE_REPETITION}): "))
+                rep = input(
+                    ConsoleUI.format_styled(
+                        "info", f"Enter number of messages (max {cls.MAX_MESSAGE_REPETITION}): "
+                    )
+                )
                 repetition = int(rep)
                 if 1 <= repetition <= cls.MAX_MESSAGE_REPETITION:
                     cls._repetition = repetition
                     break
-                print(Message.show_error(f"Please enter a number between 1 and {cls.MAX_MESSAGE_REPETITION}"))
+                print(
+                    Message.show_error(
+                        f"Please enter a number between 1 and {cls.MAX_MESSAGE_REPETITION}"
+                    )
+                )
             except ValueError:
                 print(Message.show_error("Please enter a valid number"))
 
@@ -124,9 +138,9 @@ class Spammer:
                 raise KeyboardInterrupt
 
     @classmethod
-    def load_services(cls, service_type: str) -> Dict[str, Any]:
+    def load_services(cls, service_type: str) -> dict[str, Any]:
         """
-        Load API services from JSON file
+        Load API services from JSON file.
 
         Args:
             service_type: Type of service ('sms' or 'call')
@@ -136,21 +150,23 @@ class Spammer:
         """
         try:
             base_dir = Path(__file__).parent
-            file_path = base_dir / 'data' / f'{service_type}_services.json'
+            file_path = base_dir / "data" / f"{service_type}_services.json"
 
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with open(file_path, "r", encoding="utf-8") as f:  # noqa: UP015
                 return json.load(f)
         except FileNotFoundError:
             print(Message.show_error(f"Services file not found: {service_type}_services.json"))
             return {}
         except json.JSONDecodeError:
-            print(Message.show_error(f"Invalid JSON in services file: {service_type}_services.json"))
+            print(
+                Message.show_error(f"Invalid JSON in services file: {service_type}_services.json")
+            )
             return {}
 
     @classmethod
     def send_request(cls, service_type: str) -> None:
         """
-        Send requests to various APIs
+        Send requests to various APIs.
 
         Args:
             service_type: Type of service ('sms' or 'call')
@@ -184,10 +200,7 @@ class Spammer:
                 # Add referer and origin based on URL
                 parsed_url = urlsplit(api_url)
                 base_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
-                headers.update({
-                    'referer': f"{base_url}/",
-                    'origin': base_url
-                })
+                headers.update({"referer": f"{base_url}/", "origin": base_url})
 
                 # Send request based on method
                 if method == "get":
@@ -195,65 +208,60 @@ class Spammer:
                         api_url,
                         params=api_data,  # Use params for GET requests
                         headers=headers,
-                        timeout=cls.REQUEST_TIMEOUT_SECONDS
+                        timeout=cls.REQUEST_TIMEOUT_SECONDS,
                     )
                 else:
                     response = requests.post(
-                        api_url,
-                        json=api_data,
-                        headers=headers,
-                        timeout=cls.REQUEST_TIMEOUT_SECONDS
+                        api_url, json=api_data, headers=headers, timeout=cls.REQUEST_TIMEOUT_SECONDS
                     )
 
                 status = "success" if response.ok else "warning"
-                print(ConsoleUI.format_styled(
-                    status,
-                    f"Send {service_type.upper()} +1 ({message_index+1}/{cls._repetition}) ({api_name}) -> {response.reason}"
-                ))
+                print(
+                    ConsoleUI.format_styled(
+                        status,
+                        f"Send {service_type.upper()} +1 ({message_index + 1}/{cls._repetition}) ({api_name}) -> {response.reason}",
+                    )
+                )
 
                 if response.ok:
                     message_index += 1
 
             except Timeout:
-                print(ConsoleUI.format_styled(
-                    "error",
-                    f"Timeout for {api_name}"
-                ))
+                print(ConsoleUI.format_styled("error", f"Timeout for {api_name}"))
                 continue
 
             except RequestException:
-                print(ConsoleUI.format_styled(
-                    "error",
-                    f"Failed for {api_name}"
-                ))
+                print(ConsoleUI.format_styled("error", f"Failed for {api_name}"))
                 continue
 
             except KeyError:
-                print(ConsoleUI.format_styled(
-                    "error",
-                    f"Invalid service configuration for {api_name}"
-                ))
+                print(
+                    ConsoleUI.format_styled(
+                        "error", f"Invalid service configuration for {api_name}"
+                    )
+                )
                 continue
 
             except Exception:
-                print(ConsoleUI.format_styled(
-                    "error",
-                    f"Unexpected error for {api_name}"
-                ))
+                print(ConsoleUI.format_styled("error", f"Unexpected error for {api_name}"))
                 continue
 
             time.sleep(cls.REQUEST_DELAY_SECONDS)
 
         if message_index < cls._repetition:
-            print(ConsoleUI.format_styled("*", "Your API services do not have the capacity for the entered value."))
+            print(
+                ConsoleUI.format_styled(
+                    "*", "Your API services do not have the capacity for the entered value."
+                )
+            )
         ConsoleUI.display_heart()
         print(ConsoleUI.format_styled("#", f"{service_type.upper()} sent successfully (:"))
         Message.prompt_refresh()
 
     @classmethod
-    def format_data(cls, data: Dict[str, Any], phone: str) -> Dict[str, Any]:
-        """Format request data, handling nested dictionaries"""
-        formatted: Dict[str, Any] = {}
+    def format_data(cls, data: dict[str, Any], phone: str) -> dict[str, Any]:
+        """Format request data, handling nested dictionaries."""
+        formatted: dict[str, Any] = {}
         for key, value in data.items():
             if isinstance(value, dict):
                 formatted[key] = cls.format_data(value, phone)
@@ -265,22 +273,22 @@ class Spammer:
 
     @classmethod
     def handle_sms(cls) -> None:
-        """Handle SMS spam operation"""
+        """Handle SMS spam operation."""
         try:
             cls.get_phone_number()
             cls.get_repetition()
-            cls.send_request('sms')
+            cls.send_request("sms")
         except KeyboardInterrupt:
             print("\n" + Message.show_info("SMS operation cancelled"))
             Message.prompt_refresh()
 
     @classmethod
     def handle_call(cls) -> None:
-        """Handle call spam operation"""
+        """Handle call spam operation."""
         try:
             cls.get_phone_number()
             cls.get_repetition()
-            cls.send_request('call')
+            cls.send_request("call")
         except KeyboardInterrupt:
             print("\n" + Message.show_info("Call operation cancelled"))
             Message.prompt_refresh()
