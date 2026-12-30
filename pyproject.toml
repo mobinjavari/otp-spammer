@@ -1,0 +1,32 @@
+[project]
+name = "otp-spammer"
+version = "0.1.0"
+description = "Console tool for authorized OTP workflow testing"
+requires-python = ">=3.12"
+dynamic = ["dependencies"]
+
+[dependency-groups]
+dev = ["ruff==0.17.8"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.package-data]
+spammer = ["data/*.json"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "N", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
